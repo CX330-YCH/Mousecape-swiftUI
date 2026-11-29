@@ -58,8 +58,8 @@ int main(void) { @autoreleasepool {
         words[profile->ipcOffset / 4] = 0xd503201f;
         require(!NativeCursorEntryLayoutMatches(profile, data.bytes, data.length), "missing IPC call rejected");
     }
-    require(!NativeCursorProfileForBuild(NULL), "missing build rejected");
-    require(!NativeCursorProfileForBuild("unknown"), "unknown build rejected");
+    require(!NativeCursorReferenceProfileForBuild(NULL), "missing build rejected");
+    require(!NativeCursorReferenceProfileForBuild("unknown"), "unknown build rejected");
     puts("PASS: synthetic layout normalization, relocation, tampering and guard validation");
     return 0;
 }}

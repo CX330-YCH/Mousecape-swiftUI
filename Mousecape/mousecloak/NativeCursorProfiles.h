@@ -1,7 +1,8 @@
-// Exact-build profiles from captured arm64 SkyLight code, not version ranges.
+// Reference implementations from captured arm64 SkyLight code. Runtime selection
+// checks code structure and live readback, never an OS build/version whitelist.
 // 25G241 registration/readback confirmed by target logs; 26B131 remains beta
 // pending target-machine registration/readback (captured code verified).
-// 24H241 uses the legacy Images entry; the app must verify live readback.
+// macOS 15 uses the legacy Images family; 24H241 is its reference capture.
 #pragma once
 #include <CommonCrypto/CommonDigest.h>
 #include <stdbool.h>
@@ -31,7 +32,7 @@ static const NativeCursorLayout legacyImagesLayout = {
 };
 
 typedef struct {
-    const char *build;
+    const char *referenceBuild;
     size_t entryLength, connectionOffset, ipcOffset;
     uint32_t guardBranch;
     const char *entrySHA256;
@@ -68,10 +69,11 @@ static const NativeCursorProfile nativeCursorProfiles[] = {
      "SLSRegisterCursorWithImages", 0x84, 0xd1006488},
 };
 
-static inline const NativeCursorProfile *NativeCursorProfileForBuild(const char *build) {
+// Reference-fixture lookup for offline tests; not used by runtime selection.
+static inline const NativeCursorProfile *NativeCursorReferenceProfileForBuild(const char *build) {
     if (!build) return NULL;
     for (size_t i = 0; i < sizeof(nativeCursorProfiles)/sizeof(nativeCursorProfiles[0]); ++i)
-        if (!strcmp(build, nativeCursorProfiles[i].build)) return &nativeCursorProfiles[i];
+        if (!strcmp(build, nativeCursorProfiles[i].referenceBuild)) return &nativeCursorProfiles[i];
     return NULL;
 }
 

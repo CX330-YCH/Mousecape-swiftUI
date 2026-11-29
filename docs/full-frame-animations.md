@@ -29,6 +29,18 @@ followed by the same live registration/readback test. It calls the existing IPC
 routine without patching executable memory or system files. A successful probe
 is cached only for the current process.
 
+The legacy Images family used by macOS 15 follows the same implementation-based
+selection as Images2 on macOS 26/27. The running OS version, build number and UUID
+are not whitelists. Reference build names identify captured fixtures only.
+Address relocations can differ while the normalized function structures match;
+all three functions and their named call targets must match before the live test.
+Individual function extents come from Mach-O `LC_FUNCTION_STARTS` when available,
+with unwind metadata used only when the starts table is unavailable. This handles
+macOS 15's compact-unwind ranges covering adjacent functions. Compatible 15.x
+builds can therefore use the legacy family without adding each build number.
+An implementation with a different instruction structure still needs another
+reviewed layout, and otherwise uses the 24-frame fallback.
+
 If neither interface passes, applying the theme creates a temporary 24-frame
 copy and adjusts its interval. The stored theme retains all its frames. The same
 24-frame compatibility copy is retried when a long-animation registration fails
@@ -48,15 +60,14 @@ long-animation apply, and reapplies the saved theme when the retry succeeds.
 
 ## Validation scope and remaining work
 
-- The macOS 15 trial adds the captured `24H241` legacy
-  `SLSRegisterCursorWithImages` path (804-byte entry, 264-byte connection routine,
-  696-byte IPC routine). It resolves calls at entry offsets `0x2c8` and `0x304`.
-  Exact captured bytes can authorize the existing IPC routine without an unwind
-  boundary check: the v1 standalone probe showed that compact-unwind metadata
-  groups this entry with its preceding function. The app still requires live
-  24/25/206-frame registration and readback before enabling longer animations,
-  and retains the existing compatibility fallback on failure. Target-machine
-  full-frame success has not yet been confirmed.
+- macOS 15's legacy Images family uses `24H241` as a reference capture
+  (804-byte entry, 264-byte connection routine, 696-byte IPC routine), with calls
+  at entry offsets `0x2c8` and `0x304`. Target logs from 2026-11-29 confirm native
+  24/25/206-frame probes including both resolution sheets; the app and Helper
+  both reached `verified-native`. A real theme applied 44 items with zero
+  failures and zero compatibility fallbacks. Arrow readback preserved 206
+  frames and IBeam preserved 140 frames at approximately 30 fps. This confirms
+  the reference machine, not every 15.x build, 512-frame playback or wake recovery.
 
 - On 2026-11-28, arm64 macOS 27.3 build 26C5047e (Xcode 27.2) passed
   Debug and Release builds of the paired implementation. A separate Release
@@ -98,7 +109,7 @@ tests also reject non-finite geometry, invalid timing, frame counts and hotspots
 before resolving a private interface.
 
 An optional fixture directory containing locally captured
-`BUILD-{entry,port,ipc}.bin` files for the three reference builds can be passed as
+`BUILD-{entry,port,ipc}.bin` files for the four reference builds can be passed as
 the first argument to also run `profile-tests.m`. Captured OS code is not bundled.
 
 For live registration/readback, run
@@ -139,8 +150,9 @@ registration/readback probe for the captured macOS 15.8.3 build `24H241` only.
 It requires the recorded SkyLight UUID, exact SHA-256 fingerprints, image offsets,
 named function boundaries and call sites for `SLSRegisterCursorWithImages`,
 `CGSGetConnectionPortById` and `_CGSRegisterCursorImages`. A mismatch refuses the
-test. It has no option to bypass those checks, and the production app does not
-enable this candidate profile.
+test. This historical v1 probe can refuse the reference entry because its unwind
+range covers two functions. The application uses the shared family recognition
+described above; this older utility is not the app's compatibility policy.
 
 After a successful system-interface 24-frame control, the probe checks the
 system 25-frame boundary and then the candidate native path at 1, 24, 25, 206 and
