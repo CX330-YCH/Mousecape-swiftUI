@@ -122,6 +122,35 @@ and branch hints need manual review before implementing any new registration
 path. Run `cursor-symbols --self-test` to check the bounded parser and branch
 decoder without surveying system images.
 
+### Experimental arm64 macOS 15 registration validation
+
+`zsh tools/cursor-interface/验证macOS15完整帧IPC.command` runs a standalone
+registration/readback probe for the captured macOS 15.8.3 build `24H241` only.
+It requires the recorded SkyLight UUID, exact SHA-256 fingerprints, image offsets,
+named function boundaries and call sites for `SLSRegisterCursorWithImages`,
+`CGSGetConnectionPortById` and `_CGSRegisterCursorImages`. A mismatch refuses the
+test. It has no option to bypass those checks, and the production app does not
+enable this candidate profile.
+
+After a successful system-interface 24-frame control, the probe checks the
+system 25-frame boundary and then the candidate native path at 1, 24, 25, 206 and
+512 frames, stopping at the first native failure. Fixed, never-activated,
+non-global test cursor names are reused. Every run uses a new pixel challenge,
+and each case checks frame count, interval, size, hotspot and every pixel at two
+resolutions. This tests the target's own IPC marshalling routine rather than
+constructing messages with IDs from another OS. A 45-second deadline preserves
+console evidence if a call stalls.
+
+Send the generated `Mousecape-IPC-15-*.zip` for review before integrating a new
+application profile. Successful readback still needs real-theme playback and
+wake/display recovery testing. Source builds need Command Line Tools; the
+packaged arm64 executable does not. `macos15-ipc-probe --self-test` checks mock
+registration/readback, pixel packing, truncation, stale results and rejection of
+global activation. An optional fixture directory containing this survey's
+`000.bin`, `013.bin` and `003.bin` additionally verifies the captured fingerprints
+and rejection of modified or truncated functions; captured OS code is not
+distributed in the repository.
+
 ## Coordinated Core dependency
 
 The companion Core changes provide shared-limit validation, preview timing,
