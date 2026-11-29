@@ -98,12 +98,36 @@ The Debug Mode setting also collects local registration logs and an IPC survey
 its candidate addresses do not independently establish a safe ABI or successful
 server registration. Review exported diagnostics before sharing them.
 
+### Standalone symbol collection on macOS 15
+
+Run `zsh tools/cursor-interface/抓取macOS15系统符号.command` on the target Mac.
+The packaged version includes a universal `cursor-symbols` executable and runs
+without developer tools. A source checkout builds the collector with Command
+Line Tools when the executable is absent. Keep the script and executable together.
+Use `--output NEW_DIRECTORY` to choose a destination, or `--probe SYMBOL` to add
+an exact `dlsym` lookup. Collection creates a report directory and a neighboring ZIP.
+
+The collector locates loaded SkyLight, CoreGraphics, HIServices and HIToolbox
+images through dyld, independently of `SLSRegisterCursorWithImages2`. It records
+related export-trie/symbol-table names, named lookup successes and failures,
+image UUIDs and offsets, and bounded instruction windows with arm64 direct
+branch targets. No private cursor function is invoked. It reads only images in
+its own process and does not need a WindowServer connection, root or SIP changes.
+
+The report contains `summary.txt`, `report.json`, `symbols.tsv`,
+`instructions.txt`, and raw instruction windows in `code/`. Stripped or absent
+shared-cache local symbol tables can leave names unavailable. A missing lookup
+does not end collection or prove that an implementation is absent. Addresses
+and branch hints need manual review before implementing any new registration
+path. Run `cursor-symbols --self-test` to check the bounded parser and branch
+decoder without surveying system images.
+
 ## Coordinated Core dependency
 
 The companion Core changes provide shared-limit validation, preview timing,
 atomic saves, application-result handling and diagnostics UI. Both repositories
-must be built together. The main repository retains the upstream Core URL and
-pins the submitted Core integration commit. Before merging/releasing, ensure
-that commit is retained upstream or update the pin to the equivalent merged
-Core commit. Fork PR CI may require maintainer coordination because the existing
+must be built together. This fork points to `CX330-YCH/Mousecape-Core` and pins
+the companion IPC UI restoration commit. Before contributing upstream, restore
+the upstream Core URL and ensure the corresponding Core commit is available
+there. Fork PR CI may require maintainer coordination because the existing
 workflow checks out the private Core using a repository secret.

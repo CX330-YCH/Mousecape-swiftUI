@@ -71,3 +71,7 @@ iOSInjectionProject/
 __pycache__
 .vscode
 CLAUDE.md
+
+# Local cursor symbol survey reports
+tools/cursor-interface/Mousecape-Symbols-*/
+tools/cursor-interface/Mousecape-Symbols-*.zip
