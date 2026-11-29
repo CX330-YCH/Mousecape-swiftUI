@@ -33,8 +33,13 @@ If neither interface passes, applying the theme creates a temporary 24-frame
 copy and adjusts its interval. The stored theme retains all its frames. The same
 24-frame compatibility copy is retried when a long-animation registration fails
 after the probe passed, instead of dropping that cursor. Settings > Advanced shows
-"High Frame Rate Cursor Support" as supported or not supported (green/red) and
-provides recheck and recheck-and-reapply actions.
+"IPC Registration Status" with the verified registration path or the reason for
+24-frame compatibility mode, and provides recheck and recheck-and-reapply actions.
+"Collect IPC Diagnostics…" captures a report independently of capability detection
+and reports success or the capture error before offering log export. Capturing a
+report does not override the real registration status. On systems missing
+`SLSRegisterCursorWithImages2`, capture currently fails with code 3; restoring the
+diagnostics UI does not add a new registration bridge for those systems.
 WindowServer plays successfully registered animations; the Helper monitors
 session, display and wake events to reapply the saved theme. When a recoverable
 probe failure (`connection-unavailable` or `readback-failed`) is cached, the
