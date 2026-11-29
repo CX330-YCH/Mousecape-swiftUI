@@ -17,7 +17,7 @@ int main(int argc, const char **argv) { @autoreleasepool {
     require(!NativeCursorProfileForBuild("25G242"), @"unknown build must fail closed");
     require(!NativeCursorProfileForBuild("26B132"), @"adjacent build must fail closed");
     require(!NativeCursorProfileForBuild(NULL), @"missing build must fail closed");
-    for (NSString *build in @[@"26C5035r", @"25G241", @"26B131"]) {
+    for (NSString *build in @[@"26C5035r", @"25G241", @"26B131", @"24H241"]) {
         const NativeCursorProfile *p = NativeCursorProfileForBuild(build.UTF8String);
         require(p != NULL, @"known profile missing");
         NSArray *tags = @[@"entry", @"port", @"ipc"];
@@ -47,7 +47,14 @@ int main(int argc, const char **argv) { @autoreleasepool {
             if (i == 0) {
                 require(NativeCursorEntryLayoutMatches(p, data.bytes, data.length), @"captured layout mismatch");
                 require(!NativeCursorEntryLayoutMatches(p, data.bytes, data.length-4), @"truncated layout accepted");
-                if ([build isEqualToString:@"25G241"]) {
+                if ([build isEqualToString:@"24H241"]) {
+                    const uint8_t *bytes = data.bytes;
+                    require(!strcmp(p->entryName, "SLSRegisterCursorWithImages"), @"legacy entry name missing");
+                    require(target(0x18d041e64 + p->connectionOffset, bytes+p->connectionOffset) == 0x18cd725ac, @"wrong macOS 15 connection target");
+                    require(target(0x18d041e64 + p->ipcOffset, bytes+p->ipcOffset) == 0x18cd7c6cc, @"wrong macOS 15 IPC target");
+                    NativeCursorProfile stale = *p; stale.guardOffset = 0x1e0;
+                    require(!NativeCursorEntryLayoutMatches(&stale, bytes, data.length), @"Images2 guard accepted on legacy entry");
+                } else if ([build isEqualToString:@"25G241"]) {
                     const uint8_t *bytes = data.bytes;
                     require(target(0x18c5f60c0 + p->connectionOffset, bytes+p->connectionOffset) == 0x18c479b04, @"wrong target connection function");
                     require(target(0x18c5f60c0 + p->ipcOffset, bytes+p->ipcOffset) == 0x18c483e70, @"wrong target IPC function");

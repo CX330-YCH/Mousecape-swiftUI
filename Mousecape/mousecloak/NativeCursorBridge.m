@@ -48,15 +48,16 @@ static BOOL matchesLayout(void *address, const char *name, const uint8_t *bytes,
 }
 
 static const char *resolveNativeCursorRegistration(void *library) {
-    const char *entryName = "SLSRegisterCursorWithImages2";
-    uint8_t *entry = dlsym(library, entryName);
-    if (!entry) return "entry-symbol-missing";
-    Dl_info image;
-    if (!dladdr(entry, &image)) return "entry-image-missing";
-
+    BOOL foundEntry = NO;
     uint8_t entryCode[2048], portCode[2048], ipcCode[2048];
     for (size_t i = 0; i < sizeof nativeCursorProfiles / sizeof nativeCursorProfiles[0]; ++i) {
         const NativeCursorProfile *p = &nativeCursorProfiles[i];
+        const char *entryName = p->entryName;
+        uint8_t *entry = dlsym(library, entryName);
+        if (!entry) continue;
+        foundEntry = YES;
+        Dl_info image;
+        if (!dladdr(entry, &image)) continue;
         if (!copyCode(entry, p->entryLength, entryCode) ||
             !NativeCursorEntryLayoutMatches(p, entryCode, p->entryLength)) continue;
         BOOL structural = matchesLayout(entry, entryName, entryCode, p->entryLength, p->layout->entry);
@@ -77,13 +78,13 @@ static const char *resolveNativeCursorRegistration(void *library) {
             NativeCursorCodeMatches(portCode, p->connectionLength, p->connectionSHA256) &&
             NativeCursorCodeMatches(ipcCode, p->ipcLength, p->ipcSHA256))) continue;
 
-        MCLoggerWrite("Full-frame probe | stage=resolve-ipc-targets match=%s reference=%s",
-                      structural ? "structure" : "exact", p->build);
+        MCLoggerWrite("Full-frame probe | stage=resolve-ipc-targets match=%s reference=%s entry=%s",
+                      structural ? "structure" : "exact", p->build, entryName);
         connectionPort = (ConnectionPort)port;
         registerIPC = (RegisterIPC)send;
         return "available";
     }
-    return "unsupported-layout";
+    return foundEntry ? "unsupported-layout" : "entry-symbol-missing";
 }
 
 #endif

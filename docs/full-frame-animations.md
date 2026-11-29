@@ -37,9 +37,9 @@ after the probe passed, instead of dropping that cursor. Settings > Advanced sho
 24-frame compatibility mode, and provides recheck and recheck-and-reapply actions.
 "Collect IPC Diagnostics…" captures a report independently of capability detection
 and reports success or the capture error before offering log export. Capturing a
-report does not override the real registration status. On systems missing
-`SLSRegisterCursorWithImages2`, capture currently fails with code 3; restoring the
-diagnostics UI does not add a new registration bridge for those systems.
+report does not override the real registration status. Reports can anchor SkyLight
+through either the legacy Images entry or Images2, so absence of Images2 does not
+prevent collection on macOS 15.
 WindowServer plays successfully registered animations; the Helper monitors
 session, display and wake events to reapply the saved theme. When a recoverable
 probe failure (`connection-unavailable` or `readback-failed`) is cached, the
@@ -47,6 +47,16 @@ Helper retries it on startup, after a wake/display event, or before a new
 long-animation apply, and reapplies the saved theme when the retry succeeds.
 
 ## Validation scope and remaining work
+
+- The macOS 15 trial adds the captured `24H241` legacy
+  `SLSRegisterCursorWithImages` path (804-byte entry, 264-byte connection routine,
+  696-byte IPC routine). It resolves calls at entry offsets `0x2c8` and `0x304`.
+  Exact captured bytes can authorize the existing IPC routine without an unwind
+  boundary check: the v1 standalone probe showed that compact-unwind metadata
+  groups this entry with its preceding function. The app still requires live
+  24/25/206-frame registration and readback before enabling longer animations,
+  and retains the existing compatibility fallback on failure. Target-machine
+  full-frame success has not yet been confirmed.
 
 - On 2026-11-28, arm64 macOS 27.3 build 26C5047e (Xcode 27.2) passed
   Debug and Release builds of the paired implementation. A separate Release
